@@ -42,7 +42,19 @@ If the Sound control isn't in the menu bar, choose Apple menu > System Settings,
 
 ## SSH Keys
 
-To generate a 4096 byte (4K) key, use these commands and just hit return when prompted. Replace johnsmith@example.com with your own email. Don't enter a passphrase, just press <kbd>return</kbd> for all prompts.:
+To generate the modern style `ed25519` key, use the following commands. This will generate the files `~/.ssh/id_ed25519` and `~/.ssh/id_ed25519.pub`. Note. Acquia does not support `ed25519` keys.
+
+The email address is used as a label for your SSH key. You can use something like selwyn@macbookpro5 as a label to identify which machine the key belongs to. It only appears in the public key file.Press <kbd>return</kbd> when prompted for a passphrase.
+
+
+```bash
+mkdir ~/.ssh
+cd ~/.ssh
+ssh-keygen -t ed25519 -C "johnsmith@example.com"
+```
+
+
+To generate a legacy 4096 byte (4K) rsa key (e.g. for Acquia use), use the following commands and just hit return when prompted. Replace johnsmith@example.com with your own email or machine label. Don't enter a passphrase, just press <kbd>return</kbd> for all prompts. Note. rsa keys are perfectly legitimate but best practice is to use ed25519 if possible:
 
 ```bash
 mkdir ~/.ssh
@@ -50,18 +62,24 @@ cd ~/.ssh
 ssh-keygen -t rsa -b 4096 -C "johnsmith@example.com"
 ```
 
-You will need to add the SSH key to the agent permanently.  
-for older versions of macOS:
+
+
+You will need to add the SSH key to the agent permanently.
 
 ```sh
-ssh-add -K ~/.ssh/id_rsa
+ssh-add --apple-use-keychain ~/.ssh/id_ed25519
 ```
-
-for newer:
-
+or
 ```sh
 ssh-add --apple-use-keychain ~/.ssh/id_rsa
 ```
+
+For older versions of macOS use: `ssh-add -K ~/.ssh/id_rsa`
+
+::: tip Note
+You can add multiple keys just by running `ssh-add --apple-use-keychain` for each key you want to add.  Then you can list them with `ssh-add -l` to confirm they have been added.
+:::
+
 
 To list all the keys (or confirm that you successfully added the key to the agent).
 
@@ -69,7 +87,7 @@ To list all the keys (or confirm that you successfully added the key to the agen
 ssh-add -l
 ```
 
-To remove an entry from ~/.ssh/known_hosts
+To remove an entry from `~/.ssh/known_hosts`. You can also just edit the file directly.
 
 ```sh
 ssh-keygen -R pogoacademystg.ssh.prod.acquia-sites.com
@@ -78,13 +96,20 @@ ssh-keygen -R pogoacademystg.ssh.prod.acquia-sites.com
 To copy the public key to the clipboard for pasting into Acquia/GitHub/GitLab, etc.
 
 ```sh
+pbcopy < ~/.ssh/id_ed25519.pub
+```
+or
+```sh
 pbcopy < ~/.ssh/id_rsa.pub
 ```
+
 
 [More at https://apple.stackexchange.com/questions/48502/how-can-i-permanently-add-my-ssh-private-key-to-keychain-so-it-is-automatically](https://apple.stackexchange.com/questions/48502/how-can-i-permanently-add-my-ssh-private-key-to-keychain-so-it-is-automatically)
 
 And [https://help.github.com/articles/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent/](https://help.github.com/articles/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent/)
 and for multiple keys: [https://gist.github.com/jexchan/2351996](https://gist.github.com/jexchan/2351996)
+
+
 
 ## Homebrew
 
@@ -391,7 +416,7 @@ export PATH="/opt/homebrew/opt/php@8.3/bin:$PATH"
 export PATH="/opt/homebrew/opt/php@8.3/sbin:$PATH"
 
 # 11-25-23: for global drush
-export PATH="$HOME/.composer/vendor/bin:$PATH" 
+export PATH="$HOME/.composer/vendor/bin:$PATH"
 
 # 9-26-24: for brew install nvm
   export NVM_DIR="$HOME/.nvm"
