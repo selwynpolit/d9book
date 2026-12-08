@@ -3601,7 +3601,7 @@ function apc_calendar_form_node_calendar_event_form_alter(array &$form, FormStat
 That pesky summary field may not be useful for some users. Here we remove it for anonymous in a `.module` file.
 
 
-``php
+```php
 /**
  * Implements hook_form_FORM_ID_alter() for node_calendar_event_form.
  */
@@ -3664,6 +3664,57 @@ print 'Realpath of private:// : ' . \Drupal::service('file_system')->realpath('p
 Settings file_private_path: /mnt/files/abcwebsite.prod/sites/default/files-private
 Realpath of private:// : /mnt/data/0000001-00002-4f15-94e4-75b125190be5-shared/private-files
 ```
+
+## hash_salt
+
+Drupal uses the `hash_salt` setting in `settings.php` to provide a unique salt for hashing operations. This is used to generate secure hashed data, for login and reset links, form and image tokens. These can be changed in a running Drupal site if the `hash_salt` was compromised.  It is perfectly safe to have a different `hash_salt` for each environment.
+
+You can check the current `hash_salt` value using the following drush command:
+
+```sh
+ddev drush php:eval "
+print 'Hash salt: ' . (\Drupal\Core\Site\Settings::get('hash_salt') ?: '(not set)') . PHP_EOL;
+"
+```
+
+As always, you can specify the alias such as:
+
+```sh
+$ ddev drush @abcsite.prod php:eval "
+print 'Hash salt: ' . (\Drupal\Core\Site\Settings::get('hash_salt') ?: '(not set)') . PHP_EOL;
+"
+```
+
+To generate a new `hash_salt`, you can use the following command:
+
+```sh
+php -r "print base64_encode(random_bytes(55)) . PHP_EOL;"
+```
+
+
+Here is a little script that will run through each environment and create a new `hash_salt` file if it doesn't already exist:
+```sh
+for e in dev test prod; do echo "== $e"; ddev drush @abc.$e ssh "f=/mnt/gfs/weccwebsite.$e/nobackup/hash_salt.txt; [ -e \$f ] && echo 'already exists' || { php -r 'echo base64_encode(random_bytes(55));' > \$f && chmod 640 \$f; }; wc -c \$f"; done
+```
+
+Use this in your `settings.php` or `settings.acquia.php` to read the `hash_salt` from the generated file:
+
+```php
+/*
+ * Read from a file outside git with a different value on each
+ * environment, like /mnt/gfs/weccwebsite.dev/nobackup/hash_salt.txt.
+ * Stop if it is missing rather than run with no salt or a weak one.
+ */
+$hash_salt_location = '/mnt/gfs/weccwebsite' . '.' . $env . '/nobackup/hash_salt.txt';
+$hash_salt = is_readable($hash_salt_location) ? trim((string) file_get_contents($hash_salt_location)) : '';
+if (strlen($hash_salt) < 32) {
+  throw new \RuntimeException('Hash salt file is missing, unreadable or too short: ' . $hash_salt_location);
+}
+$settings['hash_salt'] = $hash_salt;
+unset($hash_salt);
+```
+
+Interestingly, Drupal's installer generates 55 random bytes but you could certainly do more (e.g. 64) if you wanted a stronger hash salt.
 
 
 ## Resources
