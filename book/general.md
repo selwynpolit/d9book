@@ -3669,6 +3669,22 @@ Realpath of private:// : /mnt/data/0000001-00002-4f15-94e4-75b125190be5-shared/p
 
 Drupal uses the `hash_salt` setting in `settings.php` to provide a unique salt for hashing operations. This is used to generate secure hashed data, for login and reset links, form and image tokens. These can be changed in a running Drupal site if the `hash_salt` was compromised.  It is perfectly safe to have a different `hash_salt` for each environment.
 
+It looks like this line from a `sites/default/settings.php`:
+
+```php
+$settings['hash_salt'] = 'KQ76P8KvFQcIpAcpRMqemJWl5/xlYaCRUzKX7Z5Q+iGsWOtSQq3nNGJvFbQwKgSoZwfgqaW1pQ==';
+```
+
+And is overridden by something like:
+
+```php
+$hash_file = '../hash.txt';
+if (file_exists($hash_file)) {
+  $settings['hash_salt'] = file_get_contents($hash_file);
+}
+```
+
+
 You can check the current `hash_salt` value using the following drush command:
 
 ```sh
